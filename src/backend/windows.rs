@@ -5,8 +5,8 @@
 //! - **枚举**：`spawn_blocking` 内完成 COM/MF 初始化与设备枚举，不阻塞 async 上下文。
 //! - **会话**：每次 `open` 起一个专用捕获线程（COM MTA + `MFStartup` 配对管理），
 //!   线程内创建 `IMFSourceReader`（异步模式 + 禁用转换器），由 MF 工作线程回调
-//!   [`FrameCallback`] 交付帧到 `broadcast` channel。
-//! - **背压**：`broadcast` 容量 [`FRAME_CHANNEL_CAPACITY`]，缓冲满时**丢最旧帧**，
+//!   `FrameCallback` 交付帧到 `broadcast` channel。
+//! - **背压**：`broadcast` 容量 `FRAME_CHANNEL_CAPACITY`，缓冲满时**丢最旧帧**，
 //!   慢订阅者收 `Lagged` 后从最新帧继续；回调线程绝不阻塞等订阅者。
 //! - **取消/释放**：所有订阅者 drop 后捕获线程停止续读、`Flush` 在途回调、
 //!   `Shutdown` 媒体源，随后逆序 `MFShutdown` / `CoUninitialize`，设备可立刻被

@@ -4,7 +4,13 @@ version = "0.1.0"
 edition = "2021"
 rust-version = "1.85"
 license = "MIT OR Apache-2.0"
-description = "Cross-platform desktop camera management with an async (tokio) API"
+description = "Cross-platform webcam management with an async Tokio API, Media Foundation, and V4L2"
+readme = "README.md"
+repository = "https://github.com/luffyzhao/camera-manager"
+documentation = "https://docs.rs/camera-manager"
+keywords = ["camera", "webcam", "video", "capture", "tokio"]
+categories = ["asynchronous", "hardware-support", "multimedia::video"]
+exclude = ["/.github/"]
 
 [features]
 

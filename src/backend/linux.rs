@@ -4,7 +4,7 @@
 //!   打开和 ioctl 均在 `spawn_blocking` 中执行。
 //! - **会话**：每次打开创建一个专用捕获线程，使用四个 MMAP 缓冲和 50ms poll
 //!   超时收帧；所有订阅者释放后停止流并关闭设备。
-//! - **背压**：帧交付到 [`FRAME_CHANNEL_CAPACITY`] 容量的 `broadcast` channel，
+//! - **背压**：帧交付到 `FRAME_CHANNEL_CAPACITY` 容量的 `broadcast` channel，
 //!   慢订阅者丢旧帧，捕获线程不等待订阅者。
 //! - **格式**：只映射文档明确的 FourCC，不启用 libv4lconvert，不静默换格式；
 //!   原始像素按驱动行距重排为 [`PixelFormat`] 约定的紧密布局。
