@@ -1,0 +1,29 @@
+# Rust build artifacts
+/target/
+**/*.rs.bk
+*.pdb
+
+# Project-local AI guidelines and synchronization tooling
+/.ai/
+/AGENTS.md
+/CLAUDE.md
+/tools/sync-ai-guidelines.sh
+
+# AI coding assistants and editor integrations
+/.aider*
+/.claude/
+/.codex/
+/.continue/
+/.cursor/
+/.cursorrules
+/.gemini/
+/.opencode/
+/.roo/
+/.windsurf/
+/.windsurfrules
+/GEMINI.md
+/.mcp.json
+/.github/copilot-instructions.md
+/.github/instructions/
+/.github/prompts/
+/.github/agents/

@@ -1,0 +1,27 @@
+[package]
+name = "camera-manager"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.85"
+license = "MIT OR Apache-2.0"
+description = "Cross-platform desktop camera management with an async (tokio) API"
+
+[features]
+
+[dependencies]
+thiserror = "2.0.21"
+tokio = { version = "1.55.0", default-features = false, features = ["sync", "rt"] }
+tracing = "0.1.45"
+
+[dev-dependencies]
+tokio = { version = "1.55.0", default-features = false, features = ["macros", "rt-multi-thread", "time"] }
+tracing-subscriber = { version = "0.3.24", features = ["env-filter"] }
+
+[target."cfg(windows)".dependencies]
+windows = { version = "0.101.0", default-features = false, features = ["std", "Win32_Foundation", "Win32_Media_MediaFoundation", "Win32_System_Com"] }
+# windows 0.101 的默认 feature 才带 proc-macros（#[implement] 宏）；我们关闭了
+# 默认 feature，这里直接声明 windows-core 并开启 proc-macros（feature 统一生效）。
+windows-core = { version = "0.101.0", default-features = false, features = ["std", "proc-macros"] }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+v4l = { version = "0.14.0", default-features = false, features = ["v4l2"] }
