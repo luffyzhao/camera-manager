@@ -98,17 +98,13 @@ fn classify_device(capabilities: &Capabilities) -> DeviceKind {
 }
 
 fn device_info(path: &Path, capabilities: &Capabilities) -> DeviceInfo {
-    let fallback_name = path.to_string_lossy();
+    let id = path.to_string_lossy().into_owned();
     let name = if capabilities.card.trim().is_empty() {
-        fallback_name.as_ref()
+        id.clone()
     } else {
-        capabilities.card.trim()
+        capabilities.card.trim().to_owned()
     };
-    DeviceInfo::new(
-        DeviceId::new(fallback_name.into_owned()),
-        name,
-        classify_device(capabilities),
-    )
+    DeviceInfo::new(DeviceId::new(id), name, classify_device(capabilities))
 }
 
 fn has_required_capabilities(capabilities: &Capabilities) -> bool {
@@ -275,7 +271,15 @@ fn plane_layout(format: &StreamFormat) -> Result<Option<Vec<Plane>>> {
     let planes = match format.format {
         PixelFormat::Rgb24 | PixelFormat::Bgr24 => packed(3)?,
         PixelFormat::Gray8 => packed(1)?,
-        PixelFormat::Yuyv => packed(2)?,
+        PixelFormat::Yuyv => {
+            if width % 2 != 0 {
+                return Err(backend_err(format!(
+                    "YUYV requires an even width, got {}",
+                    format.resolution
+                )));
+            }
+            packed(2)?
+        }
         PixelFormat::Nv12 => {
             let stride = normalized_stride(format.stride, width)?;
             let uv_row_bytes = checked_size(half_width.checked_mul(2), "NV12 UV row size")?;
@@ -456,7 +460,7 @@ fn negotiate_format(device: &Device) -> Result<StreamFormat> {
             }
         }
     }
-    candidates.sort_by(|left, right| right.pixels.cmp(&left.pixels));
+    candidates.sort_by_key(|candidate| std::cmp::Reverse(candidate.pixels));
 
     for candidate in candidates {
         let requested = V4lFormat::new(candidate.width, candidate.height, candidate.fourcc);
@@ -652,7 +656,12 @@ fn frame_timestamp(metadata: &Metadata, epoch: Instant) -> Duration {
 mod tests {
     use super::*;
 
-    fn format(pixel_format: PixelFormat, width: u32, height: u32, stride: usize) -> StreamFormat {
+    fn test_format(
+        pixel_format: PixelFormat,
+        width: u32,
+        height: u32,
+        stride: usize,
+    ) -> StreamFormat {
         StreamFormat {
             format: pixel_format,
             resolution: Resolution::new(width, height),
@@ -689,7 +698,7 @@ mod tests {
 
     #[test]
     fn nv12_padding_is_removed_from_both_planes() {
-        let format = format(PixelFormat::Nv12, 4, 2, 6);
+        let format = test_format(PixelFormat::Nv12, 4, 2, 6);
         let data = [
             1, 2, 3, 4, 0xee, 0xee, // Y row 0
             5, 6, 7, 8, 0xee, 0xee, // Y row 1
@@ -701,7 +710,7 @@ mod tests {
 
     #[test]
     fn yu12_padding_uses_half_chroma_stride() {
-        let format = format(PixelFormat::I420, 4, 2, 8);
+        let format = test_format(PixelFormat::I420, 4, 2, 8);
         let data = [
             1, 2, 3, 4, 0xee, 0xee, 0xee, 0xee, // Y row 0
             5, 6, 7, 8, 0xee, 0xee, 0xee, 0xee, // Y row 1
@@ -714,24 +723,26 @@ mod tests {
 
     #[test]
     fn packed_zero_stride_means_tight_layout() {
-        let format = format(PixelFormat::Yuyv, 2, 2, 0);
+        let format = test_format(PixelFormat::Yuyv, 2, 2, 0);
         let data = [1, 2, 3, 4, 5, 6, 7, 8];
         assert_eq!(copy_frame_data(&data, &format).expect("YUYV"), data);
     }
 
     #[test]
     fn compressed_data_is_copied_verbatim() {
-        let format = format(PixelFormat::Mjpeg, 640, 480, 0);
+        let format = test_format(PixelFormat::Mjpeg, 640, 480, 0);
         let data = [0xff, 0xd8, 1, 2, 3, 0xff, 0xd9];
         assert_eq!(copy_frame_data(&data, &format).expect("MJPEG"), data);
     }
 
     #[test]
     fn short_or_inconsistent_buffers_are_rejected() {
-        let format = format(PixelFormat::Nv12, 4, 2, 6);
+        let format = test_format(PixelFormat::Nv12, 4, 2, 6);
         assert!(copy_frame_data(&[0; 17], &format).is_err());
-        let invalid = format(PixelFormat::I420, 4, 2, 7);
+        let invalid = test_format(PixelFormat::I420, 4, 2, 7);
         assert!(plane_layout(&invalid).is_err());
+        let odd_yuyv = test_format(PixelFormat::Yuyv, 3, 2, 6);
+        assert!(plane_layout(&odd_yuyv).is_err());
     }
 
     #[test]
